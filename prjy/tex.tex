@@ -1,0 +1,919 @@
+\documentclass[12pt,a4paper]{article}
+
+% ==================== PACKAGES ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{forest}
+
+\geometry{margin=2.2cm}
+
+% ==================== COULEURS ====================
+\definecolor{bleutitre}{HTML}{1A5276}
+\definecolor{bleuclair}{HTML}{2980B9}
+\definecolor{vertcode}{HTML}{27AE60}
+\definecolor{griscode}{HTML}{F4F4F4}
+\definecolor{orangealerte}{HTML}{E67E22}
+\definecolor{rougealerte}{HTML}{C0392B}
+
+% ==================== STYLE TITRES ====================
+\titleformat{\section}{\Large\bfseries\color{bleutitre}}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{bleuclair}}{}{0em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{vertcode}}{}{0em}{}
+
+% ==================== STYLE CODE ====================
+\lstset{
+    backgroundcolor=\color{griscode},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{bleuclair},
+    keywordstyle=\color{bleuclair}\bfseries,
+    commentstyle=\color{vertcode}\itshape,
+    stringstyle=\color{orangealerte},
+    showstringspaces=false,
+    tabsize=4,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+}
+
+% ==================== EN-TETE / PIED ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{bleuclair}Rapport Technique -- Gestion de Clubs}
+\fancyhead[R]{\small\color{bleuclair}\thepage}
+\fancyfoot[C]{\small\color{gray}EMSI -- Projet Django Terminal}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ==================== BOITES ====================
+\tcbuselibrary{skins,breakable}
+
+\newtcolorbox{important}[1][]{
+    colback=blue!5, colframe=bleuclair,
+    fonttitle=\bfseries, title=#1,
+    breakable
+}
+
+\newtcolorbox{attention}[1][]{
+    colback=orange!5, colframe=orangealerte,
+    fonttitle=\bfseries, title=#1,
+    breakable
+}
+
+\newtcolorbox{cle}[1][]{
+    colback=green!5, colframe=vertcode,
+    fonttitle=\bfseries, title=#1,
+    breakable
+}
+
+% ==================== DOCUMENT ====================
+\begin{document}
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\color{bleuclair}\rule{\textwidth}{2pt}}
+\vspace{0.5cm}
+
+{\Huge\bfseries\color{bleutitre} Rapport Technique}\\[0.4cm]
+{\LARGE\color{bleuclair} Plateforme de Gestion de Clubs Étudiants}\\[0.3cm]
+{\large\color{gray} Mode Terminal Interactif -- Django \& Python}
+
+\vspace{0.5cm}
+{\color{bleuclair}\rule{\textwidth}{2pt}}
+
+\vspace{2cm}
+
+{\large
+\begin{tabular}{rl}
+\textbf{Framework}    & : Django (Python) \\
+\textbf{Base de données} & : SQLite3 \\
+\textbf{Interface}    & : Terminal interactif (CLI) \\
+\textbf{Architecture} & : MVT (Model -- View -- Template) \\
+\end{tabular}
+}
+
+\vspace{2cm}
+
+\begin{important}[Objectif du projet]
+Développer une plateforme complète de gestion de clubs étudiants permettant à trois types d'utilisateurs (Administrateur, Responsable de club, Étudiant) d'interagir via un menu terminal interactif, avec gestion des adhésions, événements et validations.
+\end{important}
+
+\vfill
+{\color{gray}\today}
+\end{titlepage}
+
+% ==================== TABLE DES MATIERES ====================
+\tableofcontents
+\newpage
+
+% ======================================================================
+% SECTION 1 : PRESENTATION DE DJANGO
+% ======================================================================
+\section{Présentation de Django}
+
+\subsection{Qu'est-ce que Django ?}
+
+\begin{important}[Définition]
+\textbf{Django} est un framework web open-source écrit en \textbf{Python}. Il a été créé en 2005 et est maintenu par la Django Software Foundation. Il suit le principe \textbf{«~Don't Repeat Yourself~»} (DRY) et permet de développer des applications web rapidement et proprement.
+\end{important}
+
+Django est utilisé par des grandes entreprises comme \textbf{Instagram}, \textbf{Pinterest}, \textbf{Spotify} et \textbf{Mozilla}.
+
+\subsection{Pourquoi Django pour ce projet ?}
+
+\begin{center}
+\begin{tabular}{|p{4cm}|p{9cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Avantage} & \textbf{Utilisation dans le projet} \\
+\hline
+\textbf{ORM intégré} & Permet de manipuler la base de données (SQLite) en Python pur, sans écrire de SQL. On utilise \texttt{.filter()}, \texttt{.create()}, \texttt{.get()} partout dans \texttt{lancer\_app.py}. \\
+\hline
+\textbf{Authentification} & Le module \texttt{django.contrib.auth} gère le hachage des mots de passe (PBKDF2), la vérification avec \texttt{authenticate()}, et le modèle utilisateur extensible (\texttt{AbstractUser}). \\
+\hline
+\textbf{Migrations} & Django génère automatiquement les fichiers SQL à partir de nos classes Python. Une seule commande (\texttt{migrate}) crée toutes les tables. \\
+\hline
+\textbf{Custom Commands} & Grâce au système de \textit{Management Commands}, on peut créer notre propre commande \texttt{lancer\_app} qui a accès à tout Django sans serveur web. \\
+\hline
+\textbf{Sécurité} & Protection native contre l'injection SQL (grâce à l'ORM), mots de passe jamais stockés en clair, et validation des données. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Architecture MVT de Django}
+
+Django suit l'architecture \textbf{MVT} (Model -- View -- Template) :
+
+\begin{center}
+\begin{tabular}{|c|c|p{5.5cm}|p{3.5cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Couche} & \textbf{Signification} & \textbf{Rôle} & \textbf{Dans notre projet} \\
+\hline
+\textbf{M} & Model & Définit la structure des données et interagit avec la BDD & \texttt{models.py} \\
+\hline
+\textbf{V} & View & Contient la logique métier (traitement des données) & \texttt{lancer\_app.py} \\
+\hline
+\textbf{T} & Template & Gère l'affichage (HTML en web, terminal ici) & Fonctions \texttt{p()}, \texttt{titre()}, etc. \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{attention}[Note importante]
+Dans un projet web classique, le \textbf{Template} serait des fichiers HTML et le \textbf{View} serait dans \texttt{views.py}. Dans notre projet terminal, la logique (View) et l'affichage (Template) sont combinés dans \texttt{lancer\_app.py}, car il n'y a pas d'interface web.
+\end{attention}
+
+\subsection{Où Django est-il utilisé dans chaque fichier ?}
+
+\begin{center}
+\begin{tabular}{|>{\ttfamily\small}p{4.2cm}|p{4.5cm}|p{4.5cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{\normalfont Fichier} & \textbf{Module Django utilisé} & \textbf{Ce qu'il fait} \\
+\hline
+manage.py & \texttt{django.core.management} & Charge Django et exécute les commandes \\
+\hline
+settings.py & Configuration globale & Définit la BDD, les apps, l'authentification \\
+\hline
+models.py & \texttt{django.db.models} & Crée les tables via l'ORM (CharField, ForeignKey...) \\
+\hline
+models.py & \texttt{django.contrib.auth} & \texttt{AbstractUser} pour le modèle utilisateur \\
+\hline
+lancer\_app.py & \texttt{BaseCommand} & Crée une commande personnalisée \\
+\hline
+lancer\_app.py & \texttt{authenticate()} & Vérifie les identifiants de connexion \\
+\hline
+lancer\_app.py & ORM (\texttt{.objects}) & CRUD : \texttt{filter}, \texttt{create}, \texttt{get}, \texttt{save} \\
+\hline
+apps.py & \texttt{django.apps} & Déclare l'application \texttt{core} \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Cycle de vie d'une requête dans notre projet}
+
+\begin{enumerate}
+    \item L'utilisateur tape un choix dans le terminal (ex: \texttt{"1"}).
+    \item La méthode du menu correspondant est appelée (ex: \texttt{menu\_etudiant}).
+    \item Django \textbf{ORM} traduit les opérations Python en requêtes \textbf{SQL}.
+    \item \textbf{SQLite} exécute la requête et retourne les résultats.
+    \item L'ORM transforme les résultats SQL en \textbf{objets Python}.
+    \item Les fonctions d'affichage (\texttt{p()}, \texttt{titre()}) formatent et affichent le résultat dans le \textbf{terminal}.
+\end{enumerate}
+
+\begin{cle}[Exemple concret]
+Quand l'étudiant choisit «~Voir les clubs~», voici ce qui se passe :
+
+\begin{lstlisting}[language=Python]
+clubs = Club.objects.filter(est_valide=True)
+\end{lstlisting}
+
+Django traduit cela en :
+\begin{lstlisting}[language=SQL]
+SELECT * FROM core_club WHERE est_valide = 1;
+\end{lstlisting}
+
+Puis retourne une liste d'objets \texttt{Club} qu'on peut parcourir avec une boucle \texttt{for}.
+\end{cle}
+
+% ======================================================================
+% SECTION 2 : STRUCTURE DU PROJET
+% ======================================================================
+\newpage
+\section{Structure du projet}
+
+\subsection{Arborescence des fichiers}
+
+Voici l'organisation complète du projet :
+
+\begin{cle}[Arborescence]
+\begin{ttfamily}\small
+\begin{tabular}{@{}l l@{}}
+prjy/                              & \textit{(Dossier racine du projet)} \\
+├── manage.py                      & Point d'entrée Django \\
+├── demarrer\_projet.bat           & Script de lancement automatique \\
+├── db.sqlite3                     & Base de données SQLite \\
+├── explication.txt                & Documentation du projet \\
+├── tex.tex                        & Ce rapport LaTeX \\
+│                                  & \\
+├── gestion\_club/                 & \textbf{Configuration Django} \\
+│\quad ├── \_\_init\_\_.py         & Marqueur de package Python \\
+│\quad ├── settings.py             & Paramètres du projet \\
+│\quad └── urls.py                 & Routes URL \\
+│                                  & \\
+├── core/                          & \textbf{Application principale} \\
+│\quad ├── \_\_init\_\_.py         & Marqueur de package \\
+│\quad ├── apps.py                 & Déclaration de l'app \\
+│\quad ├── models.py               & \textbf{Modèles de données (5 tables)} \\
+│\quad ├── migrations/             & Migrations auto-générées \\
+│\quad └── management/commands/    & \\
+│\qquad\quad └── lancer\_app.py    & \textbf{Menu interactif (logique)} \\
+│                                  & \\
+└── .venv/                         & Environnement virtuel Python \\
+\end{tabular}
+\end{ttfamily}
+\end{cle}
+
+\subsection{Rôle de chaque dossier}
+
+\begin{longtable}{|>{\ttfamily\small}p{4.5cm}|p{9cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{\normalfont Dossier} & \textbf{Rôle} \\
+\hline
+gestion\_club/ & Contient la \textbf{configuration globale} du projet Django : les paramètres, les routes URL et les réglages du serveur. C'est le «~cerveau administratif~» du projet. \\
+\hline
+core/ & C'est l'\textbf{application principale} qui contient toute la logique métier : les modèles de données, les commandes de gestion et les migrations de la base de données. \\
+\hline
+core/migrations/ & Dossier auto-généré par Django contenant les \textbf{fichiers de migration}. Ces fichiers transforment les classes Python (modèles) en tables SQL dans la base de données. \\
+\hline
+core/management/commands/ & Dossier spécial Django pour les \textbf{commandes personnalisées}. C'est ici qu'on place \texttt{lancer\_app.py} pour pouvoir l'exécuter avec \texttt{python manage.py lancer\_app}. \\
+\hline
+.venv/ & \textbf{Environnement virtuel} Python. Isole les dépendances du projet (Django) du système global pour éviter les conflits de versions. \\
+\hline
+\end{longtable}
+
+% ======================================================================
+% SECTION 2 : FICHIERS UN PAR UN
+% ======================================================================
+\newpage
+\section{Description détaillée de chaque fichier}
+
+% ---------- manage.py ----------
+\subsection{manage.py -- Point d'entrée Django}
+
+\begin{important}[Rôle]
+C'est le fichier principal de Django. Il permet d'exécuter toutes les commandes administratives : migrations, lancement du serveur, création de superutilisateurs, et nos commandes personnalisées.
+\end{important}
+
+\textbf{Code clé :}
+\begin{lstlisting}[language=Python]
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'gestion_club.settings')
+\end{lstlisting}
+
+\begin{cle}[Explication]
+Cette ligne dit à Django : «~Va chercher la configuration dans \texttt{gestion\_club/settings.py}~». Sans elle, Django ne sait pas quel projet charger. On n'a \textbf{jamais besoin de modifier} ce fichier.
+\end{cle}
+
+% ---------- demarrer_projet.bat ----------
+\subsection{demarrer\_projet.bat -- Script de lancement}
+
+\begin{important}[Rôle]
+Script Windows qui automatise tout le processus de lancement : installation de Django, migrations, puis exécution du menu interactif. L'utilisateur fait juste un \textbf{double-clic}.
+\end{important}
+
+\textbf{Code clé :}
+\begin{lstlisting}[language=bash]
+chcp 65001 >nul
+.\.venv\Scripts\python.exe manage.py makemigrations core --no-input
+.\.venv\Scripts\python.exe manage.py migrate --no-input
+.\.venv\Scripts\python.exe -X utf8 manage.py lancer_app
+\end{lstlisting}
+
+\begin{cle}[Explication]
+\begin{itemize}[noitemsep]
+    \item \texttt{chcp 65001} : Change l'encodage du terminal Windows en \textbf{UTF-8} pour afficher les caractères spéciaux.
+    \item \texttt{makemigrations core} : Génère les fichiers de migration à partir des modèles.
+    \item \texttt{migrate} : Applique les migrations (crée les tables dans la BDD).
+    \item \texttt{-X utf8} : Force Python à utiliser l'encodage UTF-8.
+    \item \texttt{lancer\_app} : Exécute notre commande personnalisée.
+\end{itemize}
+\end{cle}
+
+% ---------- settings.py ----------
+\subsection{gestion\_club/settings.py -- Configuration Django}
+
+\begin{important}[Rôle]
+Fichier central de configuration. Django lit ce fichier au démarrage pour savoir comment se comporter : quelle base de données utiliser, quelles applications charger, etc.
+\end{important}
+
+\textbf{Codes clés :}
+\begin{lstlisting}[language=Python]
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',       # Systeme d'authentification
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'core',                      # Notre application
+]
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python]
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+AUTH_USER_MODEL = 'core.Utilisateur'
+\end{lstlisting}
+
+\begin{cle}[Explication]
+\begin{itemize}[noitemsep]
+    \item \texttt{INSTALLED\_APPS} : Liste des applications actives. On y enregistre \texttt{'core'} pour que Django reconnaisse nos modèles.
+    \item \texttt{django.contrib.auth} : Module d'authentification intégré de Django (gère les mots de passe, sessions, etc.).
+    \item \texttt{DATABASES} : On utilise \textbf{SQLite3}, une base de données légère stockée dans un seul fichier (\texttt{db.sqlite3}).
+    \item \texttt{AUTH\_USER\_MODEL} : Indique à Django d'utiliser \textbf{notre modèle} \texttt{Utilisateur} au lieu du modèle par défaut. C'est crucial pour ajouter le champ \texttt{role}.
+\end{itemize}
+\end{cle}
+
+% ---------- urls.py ----------
+\subsection{gestion\_club/urls.py -- Routes URL}
+
+\begin{important}[Rôle]
+Définit les routes URL du projet. Dans notre cas, le projet fonctionne en mode terminal, donc ce fichier n'est \textbf{pas utilisé activement}. Il contient uniquement la route par défaut de l'administration Django.
+\end{important}
+
+% ---------- apps.py ----------
+\subsection{core/apps.py -- Déclaration de l'application}
+
+\begin{important}[Rôle]
+Fichier standard qui déclare l'application \texttt{core} auprès de Django.
+\end{important}
+
+\begin{lstlisting}[language=Python]
+class CoreConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'core'
+\end{lstlisting}
+
+\begin{cle}[Explication]
+\texttt{default\_auto\_field = BigAutoField} indique que les clés primaires auto-générées (ID) seront des entiers 64 bits. C'est le standard recommandé par Django.
+\end{cle}
+
+% ======================================================================
+% SECTION 3 : MODELS.PY
+% ======================================================================
+\newpage
+\section{Modèles de données -- models.py}
+
+\begin{attention}[Fichier le plus important pour la soutenance]
+Ce fichier définit la \textbf{structure de la base de données}. C'est le cœur du projet. Chaque classe Python = une table dans la base de données.
+\end{attention}
+
+\subsection{Vue d'ensemble -- 5 modèles}
+
+\begin{center}
+\begin{tabular}{|c|c|p{6.5cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Modèle} & \textbf{Table SQL} & \textbf{Description} \\
+\hline
+Utilisateur & core\_utilisateur & Gère les utilisateurs avec 3 rôles \\
+\hline
+Club & core\_club & Les clubs étudiants \\
+\hline
+Adhesion & core\_adhesion & Demandes d'adhésion étudiant → club \\
+\hline
+Evenement & core\_evenement & Événements organisés par les clubs \\
+\hline
+Participation & core\_participation & Inscriptions des étudiants aux événements \\
+\hline
+\end{tabular}
+\end{center}
+
+% ---------- Utilisateur ----------
+\subsection{Modèle Utilisateur}
+
+\begin{lstlisting}[language=Python]
+class Utilisateur(AbstractUser):
+    ROLE_CHOICES = (
+        ('ADMIN', 'Administrateur'),
+        ('RESPONSABLE', 'Responsable de club'),
+        ('ETUDIANT', 'Etudiant'),
+    )
+    role = models.CharField(max_length=15, choices=ROLE_CHOICES,
+                            default='ETUDIANT')
+\end{lstlisting}
+
+\begin{cle}[Concepts clés]
+\begin{itemize}[noitemsep]
+    \item \textbf{AbstractUser} : On \textbf{hérite} du modèle utilisateur de Django. Cela nous donne gratuitement : \texttt{username}, \texttt{password} (hashé), \texttt{first\_name}, \texttt{last\_name}, \texttt{is\_superuser}, etc.
+    \item \textbf{ROLE\_CHOICES} : Un tuple de choix qui limite les valeurs possibles du champ \texttt{role}. C'est une \textbf{contrainte de validation}.
+    \item \textbf{CharField avec choices} : Le champ \texttt{role} est un texte limité à 15 caractères, mais qui ne peut prendre que 3 valeurs prédéfinies.
+    \item \textbf{Héritage (POO)} : C'est un concept objet classique. \texttt{Utilisateur} hérite de tous les attributs et méthodes de \texttt{AbstractUser}, puis ajoute \texttt{role}.
+\end{itemize}
+\end{cle}
+
+% ---------- Club ----------
+\subsection{Modèle Club}
+
+\begin{lstlisting}[language=Python]
+class Club(models.Model):
+    nom = models.CharField(max_length=100, unique=True)
+    description = models.TextField()
+    date_creation = models.DateTimeField(auto_now_add=True)
+    est_valide = models.BooleanField(default=False)
+    responsable = models.ForeignKey(Utilisateur, on_delete=models.CASCADE,
+                                    related_name='clubs_geres')
+\end{lstlisting}
+
+\begin{cle}[Concepts clés]
+\begin{itemize}[noitemsep]
+    \item \textbf{unique=True} : Deux clubs ne peuvent pas avoir le même nom. Contrainte d'unicité en BDD.
+    \item \textbf{auto\_now\_add=True} : La date est remplie \textbf{automatiquement} à la création. On n'a pas besoin de la saisir.
+    \item \textbf{BooleanField(default=False)} : Le club est \textbf{non validé} par défaut. L'admin doit le valider manuellement.
+    \item \textbf{ForeignKey} : C'est une \textbf{clé étrangère}. Elle crée une relation \textbf{Many-to-One} : un responsable peut gérer un club, et chaque club a exactement un responsable.
+    \item \textbf{on\_delete=CASCADE} : Si le responsable est supprimé, le club est aussi supprimé. C'est la \textbf{suppression en cascade}.
+    \item \textbf{related\_name} : Permet d'accéder aux clubs depuis un utilisateur avec \texttt{user.clubs\_geres}.
+\end{itemize}
+\end{cle}
+
+% ---------- Adhesion ----------
+\subsection{Modèle Adhesion}
+
+\begin{lstlisting}[language=Python]
+class Adhesion(models.Model):
+    STATUT_CHOICES = (
+        ('ATTENTE', 'En attente'),
+        ('ACCEPTEE', 'Acceptee'),
+        ('REFUSEE', 'Refusee'),
+    )
+    etudiant = models.ForeignKey(Utilisateur, on_delete=models.CASCADE,
+                                  related_name='adhesions')
+    club = models.ForeignKey(Club, on_delete=models.CASCADE,
+                              related_name='demandes_adhesion')
+    statut = models.CharField(max_length=10, choices=STATUT_CHOICES,
+                               default='ATTENTE')
+    date_demande = models.DateTimeField(auto_now_add=True)
+\end{lstlisting}
+
+\begin{cle}[Concepts clés]
+\begin{itemize}[noitemsep]
+    \item C'est une \textbf{table d'association} (ou table intermédiaire) entre \texttt{Utilisateur} et \texttt{Club}.
+    \item Elle gère le \textbf{workflow d'adhésion} : En attente → Acceptée ou Refusée.
+    \item \textbf{Deux ForeignKey} : relie un étudiant à un club. C'est une relation \textbf{Many-to-Many avec attributs} (le statut + la date).
+    \item On ne peut pas utiliser \texttt{ManyToManyField} car on a besoin de stocker le \texttt{statut} et la \texttt{date\_demande}.
+\end{itemize}
+\end{cle}
+
+% ---------- Evenement ----------
+\subsection{Modèle Evenement}
+
+\begin{lstlisting}[language=Python]
+class Evenement(models.Model):
+    titre = models.CharField(max_length=150)
+    date = models.CharField(max_length=50)
+    lieu = models.CharField(max_length=200)
+    description = models.TextField()
+    club = models.ForeignKey(Club, on_delete=models.CASCADE,
+                              related_name='evenements')
+\end{lstlisting}
+
+\begin{cle}[Concepts clés]
+\begin{itemize}[noitemsep]
+    \item Un événement est \textbf{rattaché à un club} via une clé étrangère.
+    \item \texttt{related\_name='evenements'} permet d'écrire \texttt{club.evenements.all()} pour obtenir tous les événements d'un club.
+    \item La date est un \texttt{CharField} (et non un \texttt{DateField}) pour simplifier la saisie dans le terminal (ex: «~12 Mai 2025~»).
+\end{itemize}
+\end{cle}
+
+% ---------- Participation ----------
+\subsection{Modèle Participation}
+
+\begin{lstlisting}[language=Python]
+class Participation(models.Model):
+    etudiant = models.ForeignKey(Utilisateur, on_delete=models.CASCADE,
+                                  related_name='participations')
+    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE,
+                                   related_name='participants')
+    date_inscription = models.DateTimeField(auto_now_add=True)
+\end{lstlisting}
+
+\begin{cle}[Concepts clés]
+\begin{itemize}[noitemsep]
+    \item Même principe qu'\texttt{Adhesion} : c'est une \textbf{table d'association} entre \texttt{Utilisateur} et \texttt{Evenement}.
+    \item La \texttt{date\_inscription} est enregistrée automatiquement.
+    \item On peut retrouver les participants d'un événement avec : \texttt{evenement.participants.all()}.
+\end{itemize}
+\end{cle}
+
+% ---------- Diagramme relationnel ----------
+\subsection{Schéma relationnel}
+
+\begin{attention}[Relations entre les modèles]
+\begin{center}
+\begin{tabular}{ccc}
+\textbf{Utilisateur} & $\xrightarrow{\text{1..N}}$ & \textbf{Club} \\
+\small (responsable) & \small ForeignKey & \small (est géré par) \\[0.5cm]
+
+\textbf{Utilisateur} & $\xleftrightarrow{\text{N..N}}$ & \textbf{Club} \\
+\small (étudiant) & \small via Adhesion & \small (membres) \\[0.5cm]
+
+\textbf{Utilisateur} & $\xleftrightarrow{\text{N..N}}$ & \textbf{Evenement} \\
+\small (étudiant) & \small via Participation & \small (inscrits) \\[0.5cm]
+
+\textbf{Club} & $\xrightarrow{\text{1..N}}$ & \textbf{Evenement} \\
+\small (organise) & \small ForeignKey & \small (appartient à) \\
+\end{tabular}
+\end{center}
+\end{attention}
+
+% ======================================================================
+% SECTION 4 : LANCER_APP.PY
+% ======================================================================
+\newpage
+\section{Menu interactif -- lancer\_app.py}
+
+\begin{important}[Rôle global]
+Ce fichier contient \textbf{toute la logique de l'application} : l'affichage des menus, l'authentification, la gestion des clubs, adhésions, événements et participations. C'est une \textbf{commande Django personnalisée} (Custom Management Command).
+\end{important}
+
+\subsection{Pourquoi une commande personnalisée ?}
+
+Django permet de créer des commandes qu'on exécute avec \texttt{python manage.py <nom>}. Le fichier doit être placé dans :
+\begin{center}
+\texttt{core/management/commands/lancer\_app.py}
+\end{center}
+
+\begin{cle}[Avantage]
+En utilisant une commande personnalisée, on a accès à \textbf{tout l'écosystème Django} (ORM, authentification, modèles) sans avoir besoin d'un serveur web. C'est une technique professionnelle utilisée en production pour les scripts, tâches CRON et outils d'administration.
+\end{cle}
+
+\subsection{Structure du fichier}
+
+Le fichier est organisé en \textbf{4 parties} :
+
+\begin{center}
+\begin{tabular}{|c|p{8cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Partie} & \textbf{Contenu} \\
+\hline
+1. Couleurs ANSI & Classe \texttt{C} avec les codes couleur pour le terminal \\
+\hline
+2. Fonctions utilitaires & \texttt{p()}, \texttt{saisir()}, \texttt{titre()}, \texttt{succes()}, \texttt{erreur()}, etc. \\
+\hline
+3. Classe Command & Contient \texttt{handle()} qui est le point d'entrée \\
+\hline
+4. Méthodes de menu & \texttt{menu\_admin()}, \texttt{menu\_responsable()}, \texttt{menu\_etudiant()} \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Codes clés importants}
+
+\subsubsection{Encodage Windows (Lignes 1--8)}
+
+\begin{lstlisting}[language=Python]
+if sys.platform == 'win32':
+    os.system("")  # Active les codes ANSI sur Windows
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer,
+                                   encoding='utf-8', errors='replace')
+\end{lstlisting}
+
+\begin{cle}[Pourquoi ?]
+Windows utilise par défaut l'encodage \texttt{cp1252}, pas \texttt{UTF-8}. Sans cette correction, les caractères français (é, è, ê) causent des \textbf{erreurs d'encodage} et le programme crash. \texttt{os.system("")} active le support des codes ANSI (couleurs) dans le terminal Windows.
+\end{cle}
+
+\subsubsection{Authentification (Ligne 140)}
+
+\begin{lstlisting}[language=Python]
+user = authenticate(username=username, password=password)
+\end{lstlisting}
+
+\begin{cle}[Explication]
+\texttt{authenticate()} est une fonction \textbf{intégrée de Django}. Elle :
+\begin{enumerate}[noitemsep]
+    \item Cherche l'utilisateur par son \texttt{username}.
+    \item Compare le mot de passe saisi avec le \textbf{hash stocké} en BDD.
+    \item Retourne l'objet \texttt{Utilisateur} si correct, sinon \texttt{None}.
+\end{enumerate}
+Les mots de passe ne sont \textbf{jamais stockés en clair}. Django utilise \textbf{PBKDF2} avec sel pour le hachage.
+\end{cle}
+
+\subsubsection{Dispatch par rôle (Lignes 148--159)}
+
+\begin{lstlisting}[language=Python]
+def menu_principal(self, user):
+    while True:
+        if user.is_superuser or user.role == "ADMIN":
+            continuer = self.menu_admin(user)
+        elif user.role == "RESPONSABLE":
+            continuer = self.menu_responsable(user)
+        else:
+            continuer = self.menu_etudiant(user)
+        if not continuer:
+            break
+\end{lstlisting}
+
+\begin{cle}[Explication]
+C'est le \textbf{contrôle d'accès basé sur les rôles} (RBAC). Selon le rôle de l'utilisateur connecté, un menu différent s'affiche. La boucle \texttt{while True} maintient le menu actif jusqu'à la déconnexion (\texttt{return False}).
+\end{cle}
+
+\subsubsection{ORM Django -- Requêtes en base}
+
+\begin{lstlisting}[language=Python]
+# Lire tous les clubs valides
+clubs = Club.objects.filter(est_valide=True)
+
+# Creer un club
+Club.objects.create(nom=nom, description=desc, responsable=user)
+
+# Chercher un club par ID
+club = Club.objects.get(id=int(cid))
+
+# Modifier et sauvegarder
+club.est_valide = True
+club.save()
+
+# Compter les membres
+nb = Adhesion.objects.filter(club=mon_club, statut="ACCEPTEE").count()
+
+# Jointure optimisee
+evts = Evenement.objects.select_related("club").all()
+\end{lstlisting}
+
+\begin{cle}[Explication de l'ORM]
+L'ORM (Object-Relational Mapping) de Django permet d'écrire des requêtes SQL \textbf{en Python} :
+\begin{itemize}[noitemsep]
+    \item \texttt{.filter()} = \texttt{SELECT ... WHERE ...}
+    \item \texttt{.create()} = \texttt{INSERT INTO ...}
+    \item \texttt{.get()} = \texttt{SELECT ... WHERE ... LIMIT 1}
+    \item \texttt{.save()} = \texttt{UPDATE ...}
+    \item \texttt{.count()} = \texttt{SELECT COUNT(*) ...}
+    \item \texttt{.select\_related()} = \texttt{JOIN} (optimise les requêtes en évitant le problème N+1)
+\end{itemize}
+\end{cle}
+
+\subsubsection{Gestion des exceptions}
+
+\begin{lstlisting}[language=Python]
+try:
+    club = Club.objects.get(id=int(cid))
+except (Club.DoesNotExist, ValueError):
+    erreur("Club introuvable.")
+\end{lstlisting}
+
+\begin{cle}[Explication]
+\begin{itemize}[noitemsep]
+    \item \texttt{Club.DoesNotExist} : Exception levée quand aucun club ne correspond à l'ID.
+    \item \texttt{ValueError} : Exception levée quand l'utilisateur saisit un texte au lieu d'un nombre.
+    \item Le \texttt{try/except} empêche le programme de \textbf{crasher} et affiche un message d'erreur propre.
+\end{itemize}
+\end{cle}
+
+\subsection{Résumé des fonctionnalités par menu}
+
+\begin{center}
+\begin{tabular}{|p{3cm}|p{9.5cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Menu} & \textbf{Fonctionnalités} \\
+\hline
+\textbf{Administrateur} &
+\begin{itemize}[noitemsep,topsep=0pt]
+    \item Voir les clubs en attente de validation
+    \item Valider un club (changer \texttt{est\_valide} à \texttt{True})
+    \item Lister tous les utilisateurs avec leurs rôles
+\end{itemize} \\
+\hline
+\textbf{Responsable} &
+\begin{itemize}[noitemsep,topsep=0pt]
+    \item Créer un club (1 seul par responsable)
+    \item Gérer les demandes d'adhésion (accepter/refuser)
+    \item Voir la liste des membres inscrits
+    \item Ajouter des événements
+    \item Voir les participants d'un événement
+\end{itemize} \\
+\hline
+\textbf{Étudiant} &
+\begin{itemize}[noitemsep,topsep=0pt]
+    \item Voir ses clubs (avec statut : Membre / En attente)
+    \item Parcourir les clubs disponibles et demander à rejoindre
+    \item Voir les événements et s'y inscrire
+\end{itemize} \\
+\hline
+\end{tabular}
+\end{center}
+
+% ======================================================================
+% SECTION 5 : FLUX DE FONCTIONNEMENT
+% ======================================================================
+\newpage
+\section{Flux de fonctionnement}
+
+\subsection{Scénario complet d'utilisation}
+
+\begin{enumerate}
+    \item \textbf{Lancement} : L'utilisateur double-clique sur \texttt{demarrer\_projet.bat}.
+    \item \textbf{Admin auto-créé} : Si c'est le premier lancement, un compte \texttt{admin/admin123} est créé automatiquement.
+    \item \textbf{Inscription Responsable} : Un utilisateur crée un compte avec le rôle «~Responsable~».
+    \item \textbf{Création de club} : Le responsable se connecte et crée son club → statut : \textit{En attente}.
+    \item \textbf{Validation} : L'admin se connecte, voit le club en attente, et le valide → statut : \textit{Validé}.
+    \item \textbf{Création événement} : Le responsable crée un événement pour son club.
+    \item \textbf{Inscription Étudiant} : Un étudiant crée son compte.
+    \item \textbf{Adhésion} : L'étudiant demande à rejoindre le club → statut : \textit{En attente}.
+    \item \textbf{Acceptation} : Le responsable accepte la demande → statut : \textit{Acceptée}.
+    \item \textbf{Participation} : L'étudiant s'inscrit à un événement.
+\end{enumerate}
+
+\subsection{Workflow de validation}
+
+\begin{center}
+\begin{tabular}{ccccc}
+\fbox{Responsable crée club} & $\rightarrow$ & \fbox{\texttt{est\_valide=False}} & $\rightarrow$ & \fbox{Admin valide} \\
+& & & & $\downarrow$ \\
+& & & & \fbox{\texttt{est\_valide=True}} \\
+& & & & $\downarrow$ \\
+& & & & \fbox{Club visible pour les étudiants}
+\end{tabular}
+\end{center}
+
+\subsection{Workflow d'adhésion}
+
+\begin{center}
+\begin{tabular}{ccccc}
+\fbox{Étudiant demande} & $\rightarrow$ & \fbox{\texttt{statut=ATTENTE}} & $\rightarrow$ & \fbox{Responsable traite} \\
+& & & & $\swarrow$ \qquad $\searrow$ \\
+& & \fbox{\texttt{ACCEPTEE}} & & \fbox{\texttt{REFUSEE}}
+\end{tabular}
+\end{center}
+
+% ======================================================================
+% SECTION 6 : CONCEPTS TECHNIQUES
+% ======================================================================
+\newpage
+\section{Concepts techniques importants}
+
+\begin{center}
+\begin{tabular}{|p{4cm}|p{9cm}|}
+\hline
+\rowcolor{bleuclair!15}
+\textbf{Concept} & \textbf{Explication dans le projet} \\
+\hline
+\textbf{ORM} & Object-Relational Mapping. Permet d'écrire des requêtes SQL en Python via \texttt{.filter()}, \texttt{.create()}, \texttt{.get()}, etc. \\
+\hline
+\textbf{Héritage (POO)} & \texttt{Utilisateur} hérite de \texttt{AbstractUser}. On récupère tous les champs standards et on ajoute \texttt{role}. \\
+\hline
+\textbf{ForeignKey} & Clé étrangère = relation Many-to-One. Ex : un club a un responsable. \\
+\hline
+\textbf{Table d'association} & \texttt{Adhesion} et \texttt{Participation} relient deux entités avec des attributs supplémentaires (statut, date). \\
+\hline
+\textbf{Migrations} & Système Django qui transforme les classes Python en tables SQL. Commande : \texttt{makemigrations} + \texttt{migrate}. \\
+\hline
+\textbf{Hachage de mot de passe} & Django hash les mots de passe avec \textbf{PBKDF2}. Ils ne sont jamais stockés en clair.  \\
+\hline
+\textbf{RBAC} & Role-Based Access Control. Le menu affiché dépend du rôle de l'utilisateur connecté. \\
+\hline
+\textbf{Custom Command} & Commande Django personnalisée placée dans \texttt{management/commands/}. \\
+\hline
+\textbf{ANSI Escape Codes} & Séquences spéciales (\texttt{\textbackslash 033[91m}) pour afficher des couleurs dans le terminal. \\
+\hline
+\textbf{try/except} & Gestion des exceptions pour éviter les crashs lors de saisies invalides. \\
+\hline
+\textbf{select\_related} & Optimisation ORM : effectue un \texttt{JOIN} SQL pour éviter les requêtes multiples (problème N+1). \\
+\hline
+\end{tabular}
+\end{center}
+
+% ======================================================================
+% SECTION 7 : QUESTIONS / REPONSES
+% ======================================================================
+\newpage
+\section{Questions / Réponses pour la soutenance}
+
+\begin{enumerate}[leftmargin=*]
+
+% Q1
+\item \textbf{Pourquoi avez-vous utilisé Django pour un projet terminal ?}
+
+\begin{cle}[Réponse]
+Django offre un ORM puissant, un système d'authentification sécurisé et une architecture bien structurée (MVT). Même sans interface web, on profite de la gestion automatique des migrations, du hachage des mots de passe et des commandes personnalisées. C'est une approche professionnelle utilisée en entreprise pour les scripts et tâches automatisées.
+\end{cle}
+
+% Q2
+\item \textbf{Pourquoi hériter de AbstractUser et non utiliser le User par défaut ?}
+
+\begin{cle}[Réponse]
+Le modèle \texttt{User} par défaut de Django ne contient pas de champ \texttt{role}. En héritant de \texttt{AbstractUser}, on conserve tous les champs standards (username, password hashé, etc.) tout en ajoutant notre propre champ \texttt{role} avec les choix ADMIN, RESPONSABLE, ETUDIANT. C'est la méthode recommandée par la documentation officielle de Django.
+\end{cle}
+
+% Q3
+\item \textbf{Pourquoi utiliser une ForeignKey et non un ManyToManyField pour l'adhésion ?}
+
+\begin{cle}[Réponse]
+Un \texttt{ManyToManyField} crée une table intermédiaire simple sans attributs. Or, notre adhésion a besoin d'un \texttt{statut} (En attente, Acceptée, Refusée) et d'une \texttt{date\_demande}. On crée donc manuellement la table \texttt{Adhesion} avec deux \texttt{ForeignKey} + les champs supplémentaires. C'est ce qu'on appelle une \textbf{table d'association avec attributs}.
+\end{cle}
+
+% Q4
+\item \textbf{Comment sont stockés les mots de passe ?}
+
+\begin{cle}[Réponse]
+Django utilise l'algorithme \textbf{PBKDF2} avec un sel aléatoire. Le mot de passe n'est jamais stocké en clair. Quand on utilise \texttt{create\_user()}, Django hash automatiquement le mot de passe. Lors de la connexion, \texttt{authenticate()} hash le mot de passe saisi et le compare au hash en BDD.
+\end{cle}
+
+% Q5
+\item \textbf{Que fait on\_delete=CASCADE ?}
+
+\begin{cle}[Réponse]
+C'est le comportement de suppression en cascade. Si un utilisateur (responsable) est supprimé de la base de données, tous les clubs qu'il gère sont automatiquement supprimés aussi. C'est une contrainte d'intégrité référentielle qui garantit qu'il n'y a jamais de club sans responsable.
+\end{cle}
+
+% Q6
+\item \textbf{Qu'est-ce qu'une migration Django ?}
+
+\begin{cle}[Réponse]
+Une migration est un fichier Python auto-généré qui traduit les modèles (classes Python) en instructions SQL. \texttt{makemigrations} génère le fichier de migration, et \texttt{migrate} l'exécute pour créer ou modifier les tables dans la base de données. C'est un système de \textbf{versioning de la base de données}.
+\end{cle}
+
+% Q7
+\item \textbf{Pourquoi un club doit être validé par l'admin ?}
+
+\begin{cle}[Réponse]
+C'est une mesure de contrôle qualité. Le champ \texttt{est\_valide} est à \texttt{False} par défaut. L'administrateur vérifie que le club est légitime avant de le rendre visible aux étudiants. Cela empêche la création de clubs frauduleux ou inappropriés. C'est un \textbf{workflow de validation} courant en entreprise.
+\end{cle}
+
+% Q8
+\item \textbf{Qu'est-ce que select\_related et pourquoi l'utiliser ?}
+
+\begin{cle}[Réponse]
+\texttt{select\_related("club")} effectue un \texttt{JOIN} SQL au lieu de faire des requêtes séparées pour chaque objet lié. Sans cette optimisation, si on a 10 événements, Django ferait 11 requêtes (1 pour les événements + 10 pour les clubs). Avec \texttt{select\_related}, il fait une seule requête avec un \texttt{JOIN}. C'est la solution au \textbf{problème N+1}.
+\end{cle}
+
+% Q9
+\item \textbf{Pourquoi SQLite et non MySQL ou PostgreSQL ?}
+
+\begin{cle}[Réponse]
+SQLite est une base de données \textbf{fichier} (pas besoin d'installer un serveur). C'est idéal pour le développement et les petits projets. Toute la base est dans le fichier \texttt{db.sqlite3}. Pour un projet en production, on migrerait vers PostgreSQL en changeant simplement la configuration dans \texttt{settings.py}.
+\end{cle}
+
+% Q10
+\item \textbf{Qu'est-ce que le RBAC dans votre projet ?}
+
+\begin{cle}[Réponse]
+RBAC signifie \textit{Role-Based Access Control} (Contrôle d'Accès Basé sur les Rôles). Dans notre projet, après la connexion, le système vérifie le rôle de l'utilisateur (\texttt{user.role}) et affiche un menu différent : menu Admin, menu Responsable, ou menu Étudiant. Chaque rôle a des permissions différentes. C'est un pattern de sécurité standard.
+\end{cle}
+
+% Q11
+\item \textbf{Comment l'application gère-t-elle les erreurs de saisie ?}
+
+\begin{cle}[Réponse]
+Toutes les saisies utilisateur sont entourées de blocs \texttt{try/except}. Si l'utilisateur entre un texte au lieu d'un nombre (pour un ID), \texttt{ValueError} est capturé. Si l'objet n'existe pas en BDD, \texttt{DoesNotExist} est capturé. Le programme affiche un message d'erreur coloré et retourne au menu sans crasher.
+\end{cle}
+
+% Q12
+\item \textbf{Pourquoi utiliser \texttt{create\_user()} au lieu de \texttt{create()} pour les utilisateurs ?}
+
+\begin{cle}[Réponse]
+\texttt{create\_user()} est une méthode spéciale qui \textbf{hash le mot de passe} avant de sauvegarder. Si on utilise \texttt{create()}, le mot de passe est stocké en clair et \texttt{authenticate()} ne pourra jamais le vérifier. C'est une erreur courante chez les débutants Django.
+\end{cle}
+
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,98 @@
+========================================================================
+    EXPLICATION DU PROJET : GESTION DE CLUBS (MODE TERMINAL)
+========================================================================
+
+Ce document a pour but de vous expliquer le fonctionnement du code
+afin que vous puissiez le comprendre facilement et le présenter 
+à votre professeur comme le travail d'un "futur ingénieur".
+
+Dans la consigne, le projet est une "Plateforme web", mais suite 
+à la demande de votre professeur, l'interface graphique a été 
+remplacée par un Menu Interactif dans le Terminal. 
+La base de données et l'architecture Python restent très solides.
+
+------------------------------------------------------------------------
+1. STRUCTURE DU PROJET
+------------------------------------------------------------------------
+
+prjy/
+│
+├── manage.py                  ← Point d'entrée Django (ne pas modifier)
+├── demarrer_projet.bat        ← Script de lancement (double-clic)
+├── db.sqlite3                 ← Base de données SQLite (créée auto)
+├── explication.txt            ← Ce fichier
+│
+├── gestion_club/              ← Configuration du projet Django
+│   ├── __init__.py
+│   ├── settings.py            ← Paramètres (BDD, apps, langue...)
+│   └── urls.py                ← Routes URL (non utilisé en mode terminal)
+│
+├── core/                      ← Application principale
+│   ├── __init__.py
+│   ├── apps.py                ← Déclaration de l'app Django
+│   ├── models.py              ← ** MODÈLES DE DONNÉES (5 tables) **
+│   │
+│   ├── migrations/            ← Fichiers de migration (créés auto)
+│   │   └── 0001_initial.py
+│   │
+│   └── management/
+│       └── commands/
+│           └── lancer_app.py  ← ** MENU INTERACTIF (toute la logique) **
+│
+└── .venv/                     ← Environnement virtuel Python
+
+FICHIERS CLÉS À RETENIR :
+  - models.py       → Définit les 5 tables de la BDD
+  - lancer_app.py   → Contient les menus + toute la logique métier
+  - settings.py     → Configure Django (BDD SQLite, app 'core')
+
+------------------------------------------------------------------------
+2. LES MODÈLES DE DONNÉES (models.py)
+------------------------------------------------------------------------
+1. Utilisateur (Hérite de AbstractUser pour l'authentification)
+   Un utilisateur possède un RÔLE : Admin, Responsable, ou Étudiant.
+2. Club
+   Un club a un nom, une description. Il est rattaché à un Responsable. 
+   Il a un champ `est_valide` (Faux au départ) : l'Admin doit le valider.
+3. Adhesion
+   Lie un Étudiant à un Club. Statut : En attente, Acceptée, Refusée.
+4. Evenement
+   Géré par le Responsable du club. Titre, date, lieu, description.
+5. Participation
+   Enregistre qu'un étudiant participe à un événement.
+
+------------------------------------------------------------------------
+3. COMMENT LANCER LE PROJET ?
+------------------------------------------------------------------------
+MÉTHODE SIMPLE : Double-cliquez sur "demarrer_projet.bat"
+Le script fait tout automatiquement (migrations + lancement).
+
+Un compte Administrateur est créé automatiquement au premier lancement :
+   Utilisateur : admin
+   Mot de passe : admin123
+
+MÉTHODE MANUELLE :
+> pip install django
+> python manage.py makemigrations core
+> python manage.py migrate
+> python manage.py lancer_app
+
+------------------------------------------------------------------------
+4. SCÉNARIO D'UTILISATION
+------------------------------------------------------------------------
+1. Lancez le programme, le compte Admin est créé automatiquement.
+2. Créez un compte Responsable (option 2 du menu principal).
+3. Connectez-vous en Responsable → Créez un club.
+4. Connectez-vous en Admin (admin/admin123) → Validez le club.
+5. Créez un compte Étudiant.
+6. Connectez-vous en Étudiant → Rejoignez le club, inscrivez-vous
+   aux événements.
+
+------------------------------------------------------------------------
+5. POURQUOI CETTE APPROCHE EST-ELLE "PRO" ?
+------------------------------------------------------------------------
+- L'utilisation des "Custom Management Commands" de Django est une 
+  technique avancée utilisée par les ingénieurs pour des scripts robustes.
+- Le Modèle de données utilise les clés étrangères ('ForeignKey').
+- Le script gère les exceptions (try/except) pour éviter les crashs.
+- Interface colorée avec codes ANSI pour une meilleure lisibilité.
